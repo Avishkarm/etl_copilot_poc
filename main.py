@@ -1,4 +1,6 @@
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import requests
 import json
@@ -7,6 +9,15 @@ from mcp.contracts.mcp_envelope import McpEnvelope
 from mcp.host.orchestrator import CopilotOrchestrator
 
 app = FastAPI(title="ETL Copilot POC v3 (Ollama Offline)")
+
+# Mount static files
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+@app.get("/")
+def read_root():
+    return FileResponse("static/index.html")
+
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 OLLAMA_MODEL = "llama3.1:8b"

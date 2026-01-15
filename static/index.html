@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ETL Copilot UI</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f4f4f4;
+        }
+        .chat-container {
+            background-color: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .message {
+            margin-bottom: 15px;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .user-message {
+            background-color: #007bff;
+            color: white;
+            text-align: right;
+        }
+        .bot-message {
+            background-color: #e9ecef;
+            color: black;
+        }
+        .input-container {
+            display: flex;
+            margin-top: 20px;
+        }
+        #prompt-input {
+            flex-grow: 1;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+        #send-button {
+            padding: 10px 20px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        #send-button:hover {
+            background-color: #0056b3;
+        }
+        .loading {
+            display: none;
+            color: #666;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <h1>ETL Copilot</h1>
+    <div class="chat-container" id="chat-container">
+        <div class="message bot-message">Hello! I'm your ETL Copilot. Enter your prompt below to get started.</div>
+    </div>
+    <div class="input-container">
+        <input type="text" id="prompt-input" placeholder="Enter your ETL prompt..." />
+        <button id="send-button">Send</button>
+    </div>
+    <div class="loading" id="loading">Processing...</div>
+
+    <script>
+        const chatContainer = document.getElementById('chat-container');
+        const promptInput = document.getElementById('prompt-input');
+        const sendButton = document.getElementById('send-button');
+        const loading = document.getElementById('loading');
+
+        sendButton.addEventListener('click', sendPrompt);
+        promptInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                sendPrompt();
+            }
+        });
+
+        async function sendPrompt() {
+            const prompt = promptInput.value.trim();
+            if (!prompt) return;
+
+            // Add user message
+            addMessage(prompt, 'user-message');
+            promptInput.value = '';
+
+            // Show loading
+            loading.style.display = 'block';
+
+            try {
+                const response = await fetch('/copilot', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        prompt: prompt,
+                        platform: 'fabric',  // Assuming fabric as default
+                        dry_run: true,       // Set to true for safety
+                        metadata: {}
+                    }),
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                // Add bot response
+                const botResponse = formatResponse(data);
+                addMessage(botResponse, 'bot-message');
+            } catch (error) {
+                addMessage(`Error: ${error.message}`, 'bot-message');
+            } finally {
+                loading.style.display = 'none';
+            }
+        }
+
+        function addMessage(text, className) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${className}`;
+            messageDiv.textContent = text;
+            chatContainer.appendChild(messageDiv);
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        function formatResponse(data) {
+            // Format the API response for display
+            if (data.error) {
+                return `Error: ${data.error}`;
+            }
+            // Assuming the response has relevant fields, adjust as needed
+            return JSON.stringify(data, null, 2);
+        }
+    </script>
+</body>
+</html>
