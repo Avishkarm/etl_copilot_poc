@@ -1,0 +1,6 @@
+[flake8]
+max-line-length = 88
+extend-ignore = E203, W503
+# exclude virtualenvs and build outputs
+exclude = .venv, venv, build, dist, .git, migrations
+select = C,E,F,W

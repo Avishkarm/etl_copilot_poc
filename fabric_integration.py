@@ -1,3 +1,4 @@
+import requests
 import msal
 import os
 
@@ -14,7 +15,7 @@ def get_fabric_access_token():
     app = msal.ConfidentialClientApplication(
         CLIENT_ID,
         authority=f"https://login.microsoftonline.com/{TENANT_ID}",
-        client_credential=CLIENT_SECRET
+        client_credential=CLIENT_SECRET,
     )
 
     token_response = app.acquire_token_for_client(scopes=FABRIC_SCOPE)
@@ -30,16 +31,11 @@ def create_fabric_pipeline(pipeline_payload: dict):
 
     url = f"{FABRIC_BASE_URL}/v1/workspaces/{WORKSPACE_ID}/pipelines"
 
-    headers = {
-        "Authorization": f"Bearer {token}",
-        "Content-Type": "application/json"
-    }
+    headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
     response = requests.post(url, headers=headers, json=pipeline_payload)
 
     if response.status_code not in (200, 201):
-        raise Exception(
-            f"Fabric API failed: {response.status_code} {response.text}"
-        )
+        raise Exception(f"Fabric API failed: {response.status_code} {response.text}")
 
     return response.json()

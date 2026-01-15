@@ -3,16 +3,28 @@ from pydantic import BaseModel
 import requests
 import json
 from fabric_integration import create_fabric_pipeline
+from mcp.contracts.mcp_envelope import McpEnvelope
+from mcp.host.orchestrator import CopilotOrchestrator
 
 app = FastAPI(title="ETL Copilot POC v3 (Ollama Offline)")
 
 OLLAMA_URL = "http://localhost:11434/api/generate"
 OLLAMA_MODEL = "llama3.1:8b"
 
+
 class ETLRequest(BaseModel):
     prompt: str
     file_metadata: dict
     execute: bool = False
+
+
+orchestrator = CopilotOrchestrator()
+
+
+@app.post("/copilot")
+def copilot(envelope: McpEnvelope):
+    return orchestrator.run(envelope)
+
 
 SYSTEM_PROMPT = """You are an ETL Copilot for Microsoft Fabric.
 
@@ -29,25 +41,24 @@ Rules:
 - Use Fabric Lakehouse concepts
 """
 
+
 def call_ollama(prompt: str) -> str:
     response = requests.post(
         OLLAMA_URL,
-        json={
-            "model": OLLAMA_MODEL,
-            "prompt": prompt,
-            "stream": False
-        },
-        timeout=120
+        json={"model": OLLAMA_MODEL, "prompt": prompt, "stream": False},
+        timeout=120,
     )
     response.raise_for_status()
     return response.json()["response"]
+
 
 def mock_create_fabric_pipeline(payload: dict):
     return {
         "status": "MOCKED",
         "pipelineId": "fabric-pipeline-12345",
-        "submittedPayload": payload
+        "submittedPayload": payload,
     }
+
 
 @app.post("/generate-etl")
 def generate_etl(req: ETLRequest):
@@ -65,10 +76,7 @@ def generate_etl(req: ETLRequest):
     try:
         llm_output = json.loads(raw_output)
     except json.JSONDecodeError:
-        return {
-            "error": "Invalid JSON returned by LLM",
-            "raw_output": raw_output
-        }
+        return {"error": "Invalid JSON returned by LLM", "raw_output": raw_output}
 
     fabric_result = None
     if req.execute:
@@ -83,5 +91,5 @@ def generate_etl(req: ETLRequest):
     return {
         "etl_steps": llm_output["etl_steps"],
         "fabric_pipeline_payload": llm_output["fabric_pipeline_payload"],
-        "fabric_execution_result": fabric_result
+        "fabric_execution_result": fabric_result,
     }
