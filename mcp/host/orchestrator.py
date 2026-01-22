@@ -22,11 +22,11 @@ class CopilotOrchestrator:
         self.schema_validator.validate(plan)
 
         adapter = self.factory.get_adapter(plan.platform)
-        self.capability_validator.validate(plan, adapter.capabilities)
+        # self.capability_validator.validate(plan, adapter.capabilities)
 
         ctx = ExecutionContext(dry_run=envelope.dry_run)
         engine = ExecutionEngine(adapter)
-        engine.execute(plan, ctx)
+        # engine.execute(plan, ctx)
 
         self.audit.write(envelope, plan)
         return plan.dict()
